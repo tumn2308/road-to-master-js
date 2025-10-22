@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
 
 interface GeneratedAvatarProps {
-  seed: string;
+  seed?: string;
   className?: string;
   variant?: "thumbs" | "initials";
 }
@@ -20,6 +20,11 @@ export const GeneratedAvatar = ({
   const [avatarUri, setAvatarUri] = useState<string>("");
 
   useEffect(() => {
+    if (!seed) {
+      setIsLoading(false);
+      return;
+    }
+
     let avatar;
     if (variant === "thumbs") {
       avatar = createAvatar(thumbs, {
@@ -43,7 +48,9 @@ export const GeneratedAvatar = ({
   return (
     <Avatar className={cn(className)}>
       <AvatarImage src={avatarUri} alt="Avatar" />
-      <AvatarFallback>{seed.charAt(0).toUpperCase()}</AvatarFallback>
+      <AvatarFallback>
+        {seed && seed.length > 0 ? seed.charAt(0).toUpperCase() : "?"}
+      </AvatarFallback>
     </Avatar>
   );
 };
