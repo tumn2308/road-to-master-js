@@ -1,4 +1,4 @@
-import { ProgressView } from "@/modules/practice/views/progress-view";
+import { ProgressView } from "@/modules/practice/exercises/views/progress-view";
 
 export default function ProgressPage() {
   return <ProgressView />;

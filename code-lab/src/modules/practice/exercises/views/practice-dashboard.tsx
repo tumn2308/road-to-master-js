@@ -284,7 +284,7 @@ export function PracticeDashboard() {
               </div>
             ))}
             <Button asChild className="w-full">
-              <Link href="/practice/theory">View All Articles</Link>
+              <Link href="/theory">View All Articles</Link>
             </Button>
           </CardContent>
         </Card>
@@ -315,7 +315,7 @@ export function PracticeDashboard() {
               variant="outline"
               className="h-20 flex-col gap-2"
             >
-              <Link href="/practice/theory">
+              <Link href="/theory">
                 <BookOpen className="h-6 w-6" />
                 Read Theory
               </Link>

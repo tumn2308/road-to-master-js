@@ -54,38 +54,20 @@ const data = {
           title: "Overview",
           url: "/dashboard",
         },
-        {
-          title: "Progress",
-          url: "/practice/progress",
-        },
-        {
-          title: "Achievements",
-          url: "#",
-        },
+        // {
+        //   title: "Progress",
+        //   url: "/practice/progress",
+        // },
+        // {
+        //   title: "Achievements",
+        //   url: "#",
+        // },
       ],
     },
     {
       title: "Theory Learning",
-      url: "#",
+      url: "/theory",
       icon: BookOpen,
-      items: [
-        {
-          title: "JavaScript Basics",
-          url: "#",
-        },
-        {
-          title: "React Concepts",
-          url: "#",
-        },
-        {
-          title: "Data Structures",
-          url: "#",
-        },
-        {
-          title: "Algorithms",
-          url: "#",
-        },
-      ],
     },
     {
       title: "Practice",
@@ -93,16 +75,8 @@ const data = {
       icon: Code,
       items: [
         {
-          title: "Dashboard",
-          url: "/practice",
-        },
-        {
           title: "Exercises",
           url: "/practice/exercises",
-        },
-        {
-          title: "Theory Articles",
-          url: "/practice/theory",
         },
         {
           title: "Progress",
@@ -114,29 +88,29 @@ const data = {
         },
       ],
     },
-    {
-      title: "Settings",
-      url: "#",
-      icon: Settings2,
-      items: [
-        {
-          title: "Profile",
-          url: "#",
-        },
-        {
-          title: "Preferences",
-          url: "#",
-        },
-        {
-          title: "Notifications",
-          url: "#",
-        },
-        {
-          title: "Help",
-          url: "#",
-        },
-      ],
-    },
+    // {
+    //   title: "Settings",
+    //   url: "#",
+    //   icon: Settings2,
+    //   items: [
+    //     {
+    //       title: "Profile",
+    //       url: "#",
+    //     },
+    //     {
+    //       title: "Preferences",
+    //       url: "#",
+    //     },
+    //     {
+    //       title: "Notifications",
+    //       url: "#",
+    //     },
+    //     {
+    //       title: "Help",
+    //       url: "#",
+    //     },
+    //   ],
+    // },
   ],
   projects: [
     {
@@ -158,10 +132,33 @@ const data = {
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
+
+  // Show loading state while auth is loading
+  if (isLoading) {
+    return (
+      <Sidebar collapsible="icon" {...props}>
+        <SidebarHeader>
+          <TeamSwitcher teams={data.teams} />
+        </SidebarHeader>
+        <SidebarContent>
+          <NavMain items={data.navMain} />
+        </SidebarContent>
+        <SidebarFooter>
+          <div className="p-2">
+            <div className="h-12 w-full animate-pulse rounded-lg bg-muted" />
+          </div>
+        </SidebarFooter>
+        <SidebarRail />
+      </Sidebar>
+    );
+  }
+
+  // Don't show sidebar if no user
   if (!user) {
     return null;
   }
+
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
@@ -169,7 +166,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={data.navMain} />
-        <NavProjects projects={data.projects} />
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={user} />

@@ -14,9 +14,9 @@ export function ConditionalLayout({ children }: ConditionalLayoutProps) {
   const authPages = ["/login", "/register"];
   const isAuthPage = authPages.includes(pathname);
 
-  if (isAuthPage) {
-    return <>{children}</>;
+  if (!isAuthPage) {
+    return <MainLayout>{children}</MainLayout>;
   }
 
-  return <MainLayout>{children}</MainLayout>;
+  return <>{children}</>;
 }

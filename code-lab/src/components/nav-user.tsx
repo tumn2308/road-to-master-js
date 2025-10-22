@@ -11,6 +11,7 @@ import {
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/auth-context";
+import { memo } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { GeneratedAvatar } from "@/components/generated-avatar";
@@ -30,7 +31,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 
-export function NavUser({
+export const NavUser = memo(function NavUser({
   user,
 }: {
   user: {
@@ -49,7 +50,6 @@ export function NavUser({
         method: "POST",
       });
 
-      // Use auth context logout
       logout();
 
       toast.success("Logged out successfully", {
@@ -144,4 +144,4 @@ export function NavUser({
       </SidebarMenuItem>
     </SidebarMenu>
   );
-}
+});

@@ -36,8 +36,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           process.env.NEXT_PUBLIC_JWT_SECRET || "your-secret-key"
         );
         if (decoded && decoded.userId) {
-          // Fetch user data from API
-          fetchUserData(decoded.userId);
+          if (!user) {
+            fetchUserData(decoded.userId);
+          } else {
+            setIsLoading(false);
+          }
         } else {
           setIsLoading(false);
         }

@@ -1,4 +1,4 @@
-import { ExerciseDetailView } from "../../../../modules/practice/views/exercises-detail-view";
+import { ExerciseDetailView } from "../../../../modules/practice/exercises/views/exercises-detail-view";
 
 interface ExercisePageProps {
   params: {

@@ -1,7 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle, Clock, XCircle } from "lucide-react";
+import { CheckCircle, Clock, Circle } from "lucide-react";
 
 interface ProgressBadgeProps {
   status: "completed" | "in-progress" | "not-started";
@@ -33,7 +33,7 @@ export function ProgressBadge({ status, score }: ProgressBadgeProps) {
     case "not-started":
       return (
         <Badge variant="outline" className="text-muted-foreground">
-          <XCircle className="h-3 w-3 mr-1" />
+          <Circle className="h-3 w-3 mr-1" />
           Not Started
         </Badge>
       );
