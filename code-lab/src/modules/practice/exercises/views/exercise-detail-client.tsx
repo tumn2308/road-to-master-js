@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/auth-context";
 import { toast } from "sonner";
 import {
@@ -51,7 +51,36 @@ export function ExerciseDetailClient({
   const [allTestsPassed, setAllTestsPassed] = useState(false);
   const [showSolution, setShowSolution] = useState(false);
   const [showSolutionDialog, setShowSolutionDialog] = useState(false);
+  const [isCompleted, setIsCompleted] = useState(false);
   const { user } = useAuth();
+
+  // Check if user has already submitted this exercise (ONE TIME ONLY)
+  useEffect(() => {
+    const checkSubmission = async () => {
+      if (!user) return;
+
+      try {
+        const response = await fetch(
+          `/api/user/progress?exerciseId=${exerciseData.id}&userId=${user.id}`
+        );
+        if (response.ok) {
+          const data = await response.json();
+          console.log("API response:", data);
+          if (data.recentSubmissions && data.recentSubmissions.length > 0) {
+            console.log("Found submissions, hiding submit box");
+            setIsCompleted(true);
+            setShowSolution(true);
+          } else {
+            console.log("No submissions found, showing submit box");
+          }
+        }
+      } catch (error) {
+        console.error("Error checking submission:", error);
+      }
+    };
+
+    checkSubmission();
+  }, [user, exerciseData.id]);
 
   const getDifficultyColor = (difficulty: string) => {
     switch (difficulty) {
@@ -123,6 +152,9 @@ export function ExerciseDetailClient({
 
       if (response.ok) {
         const { score, isCompleted, passedTests, totalTests } = data.submission;
+
+        setIsCompleted(true);
+        setShowSolution(true);
 
         toast.success("Solution submitted successfully!", {
           description: `Score: ${score}% (${passedTests}/${totalTests} tests passed)`,
@@ -196,45 +228,64 @@ export function ExerciseDetailClient({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column - Instructions and Tabs */}
         <div className="space-y-4 col-span-1">
-          {/* Submit Solution Button */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Submit Solution</CardTitle>
-              <CardDescription>
-                {allTestsPassed
-                  ? "All test cases passed! Ready to submit."
-                  : testResults.length > 0
-                  ? "Fix failing test cases to submit your solution"
-                  : "Run your code to test your solution"}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button
-                className="w-full"
-                size="lg"
-                onClick={handleSubmitSolution}
-                disabled={isSubmitting || !user || !allTestsPassed}
-              >
-                <CheckCircle className="h-4 w-4 mr-2" />
-                {isSubmitting ? "Submitting..." : "Submit Solution"}
-              </Button>
-              {!user && (
-                <p className="text-sm text-muted-foreground mt-2 text-center">
-                  Please log in to submit solutions
-                </p>
-              )}
-              {user && !allTestsPassed && testResults.length > 0 && (
-                <p className="text-sm text-muted-foreground mt-2 text-center">
-                  Complete all test cases to submit your solution
-                </p>
-              )}
-              {user && testResults.length === 0 && (
-                <p className="text-sm text-muted-foreground mt-2 text-center">
-                  Run your code to test your solution
-                </p>
-              )}
-            </CardContent>
-          </Card>
+          {/* Submit Solution Button - Only show if not completed */}
+          {!isCompleted && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Submit Solution</CardTitle>
+                <CardDescription>
+                  {allTestsPassed
+                    ? "All test cases passed! Ready to submit."
+                    : testResults.length > 0
+                    ? "Fix failing test cases to submit your solution"
+                    : "Run your code to test your solution"}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button
+                  className="w-full"
+                  size="lg"
+                  onClick={handleSubmitSolution}
+                  disabled={isSubmitting || !user || !allTestsPassed}
+                >
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  {isSubmitting ? "Submitting..." : "Submit Solution"}
+                </Button>
+                {!user && (
+                  <p className="text-sm text-muted-foreground mt-2 text-center">
+                    Please log in to submit solutions
+                  </p>
+                )}
+                {user && !allTestsPassed && testResults.length > 0 && (
+                  <p className="text-sm text-muted-foreground mt-2 text-center">
+                    Complete all test cases to submit your solution
+                  </p>
+                )}
+                {user && testResults.length === 0 && (
+                  <p className="text-sm text-muted-foreground mt-2 text-center">
+                    Run your code to test your solution
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Submission Status - Show if already submitted */}
+          {isCompleted && (
+            <Card className="border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-900/20">
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2 text-green-700 dark:text-green-300">
+                  <CheckCircle className="h-5 w-5" />
+                  Already Submitted
+                </CardTitle>
+                <CardDescription className="text-green-600 dark:text-green-400">
+                  You have already submitted this exercise. You can only submit
+                  once per exercise.
+                </CardDescription>
+              </CardHeader>
+            </Card>
+          )}
+
           <Tabs value={activeTab} onValueChange={setActiveTab}>
             <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="instructions">Instructions</TabsTrigger>

@@ -7,6 +7,7 @@ import {
   pgEnum,
   integer,
   json,
+  unique,
 } from "drizzle-orm/pg-core";
 
 // ============================================================================
@@ -196,39 +197,49 @@ export const exercise = pgTable("exercise", {
 });
 
 // User Submissions
-export const submission = pgTable("submission", {
-  id: text("id")
-    .primaryKey()
-    .$defaultFn(() => nanoid()),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  exerciseId: text("exercise_id")
-    .notNull()
-    .references(() => exercise.id, { onDelete: "cascade" }),
-  code: text("code").notNull(),
-  language: text("language").notNull(),
-  status: submission_status("status").notNull().default("pending"),
-  testResults: json("test_results").$type<{
-    passed: number;
-    total: number;
-    details: {
-      testCase: number;
-      passed: boolean;
-      input: any;
-      expectedOutput: any;
-      actualOutput: any;
-      error?: string;
-    }[];
-  }>(),
-  score: integer("score").notNull().default(0),
-  isCompleted: boolean("is_completed").notNull().default(false),
-  executionTime: integer("execution_time"), // in milliseconds
-  memoryUsage: integer("memory_usage"), // in bytes
-  errorMessage: text("error_message"),
-  submittedAt: timestamp("submitted_at").notNull().defaultNow(),
-  completedAt: timestamp("completed_at"),
-});
+export const submission = pgTable(
+  "submission",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => nanoid()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    exerciseId: text("exercise_id")
+      .notNull()
+      .references(() => exercise.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    language: text("language").notNull(),
+    status: submission_status("status").notNull().default("pending"),
+    testResults: json("test_results").$type<{
+      passed: number;
+      total: number;
+      details: {
+        testCase: number;
+        passed: boolean;
+        input: any;
+        expectedOutput: any;
+        actualOutput: any;
+        error?: string;
+      }[];
+    }>(),
+    score: integer("score").notNull().default(0),
+    isCompleted: boolean("is_completed").notNull().default(false),
+    executionTime: integer("execution_time"), // in milliseconds
+    memoryUsage: integer("memory_usage"), // in bytes
+    errorMessage: text("error_message"),
+    submittedAt: timestamp("submitted_at").notNull().defaultNow(),
+    completedAt: timestamp("completed_at"),
+  },
+  (table) => ({
+    // Unique constraint: each user can only have one submission per exercise
+    userExerciseUnique: unique("user_exercise_unique").on(
+      table.userId,
+      table.exerciseId
+    ),
+  })
+);
 
 // User Progress
 export const user_progress = pgTable("user_progress", {

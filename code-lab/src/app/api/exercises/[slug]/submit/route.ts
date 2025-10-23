@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { exercise, submission } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 export async function POST(
@@ -57,9 +57,18 @@ export async function POST(
         })) || [],
     };
 
-    // Create submission record
+    // Check if user already has a submission for this exercise
+    const existingSubmissions = await db
+      .select()
+      .from(submission)
+      .where(
+        and(
+          eq(submission.userId, userId),
+          eq(submission.exerciseId, exerciseData.id)
+        )
+      );
+
     const submissionData = {
-      id: nanoid(),
       userId,
       exerciseId: exerciseData.id,
       code,
@@ -71,12 +80,34 @@ export async function POST(
       submittedAt: new Date(),
     };
 
-    await db.insert(submission).values(submissionData);
+    let submissionId: string;
+
+    if (existingSubmissions.length > 0) {
+      // Update existing submission
+      const existingSubmission = existingSubmissions[0];
+      submissionId = existingSubmission.id;
+
+      await db
+        .update(submission)
+        .set({
+          ...submissionData,
+          submittedAt: new Date(),
+        })
+        .where(eq(submission.id, existingSubmission.id));
+    } else {
+      // Create new submission
+      submissionId = nanoid();
+
+      await db.insert(submission).values({
+        id: submissionId,
+        ...submissionData,
+      });
+    }
 
     return NextResponse.json({
       message: "Solution submitted successfully",
       submission: {
-        id: submissionData.id,
+        id: submissionId,
         score,
         isCompleted,
         passedTests,
