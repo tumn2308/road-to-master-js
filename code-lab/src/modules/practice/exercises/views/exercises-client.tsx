@@ -2,14 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/auth-context";
-import { ProgressBadge } from "../../components/progress-badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { ExercisesList } from "../components/exercises-list";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,9 +19,6 @@ import {
   Code,
   Search,
   Filter,
-  Clock,
-  Target,
-  Star,
   CheckCircle,
   Circle,
   PlayCircle,
@@ -35,8 +26,8 @@ import {
   RotateCcw,
   TrendingUp,
   BookOpen,
+  Target,
 } from "lucide-react";
-import Link from "next/link";
 
 interface ExercisesClientProps {
   exercises: any[];
@@ -181,47 +172,6 @@ export function ExercisesClient({ exercises }: ExercisesClientProps) {
     setSelectedDifficulty("All Levels");
     setSelectedType("All Types");
     setActiveTab("all");
-  };
-
-  const getDifficultyColor = (difficulty: string) => {
-    switch (difficulty) {
-      case "beginner":
-        return "bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300";
-      case "intermediate":
-        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300";
-      case "advanced":
-        return "bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300";
-      default:
-        return "bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-300";
-    }
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "completed":
-        return <CheckCircle className="h-4 w-4 text-green-500" />;
-      case "in-progress":
-        return <PlayCircle className="h-4 w-4 text-blue-500" />;
-      case "not-started":
-        return <Circle className="h-4 w-4 text-gray-400" />;
-      default:
-        return <Circle className="h-4 w-4 text-gray-400" />;
-    }
-  };
-
-  const getTypeIcon = (type: string) => {
-    switch (type) {
-      case "practice":
-        return <Code className="h-4 w-4" />;
-      case "challenge":
-        return <Target className="h-4 w-4" />;
-      case "quiz":
-        return <Star className="h-4 w-4" />;
-      case "theory":
-        return <Code className="h-4 w-4" />;
-      default:
-        return <Code className="h-4 w-4" />;
-    }
   };
 
   return (
@@ -482,67 +432,23 @@ export function ExercisesClient({ exercises }: ExercisesClientProps) {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredExercises.map((exercise) => (
-                <Card
-                  key={exercise.id}
-                  className="hover:shadow-md transition-shadow"
-                >
-                  <CardHeader>
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-2">
-                        {getTypeIcon(exercise.type)}
-                        <CardTitle className="text-lg">
-                          {exercise.title}
-                        </CardTitle>
-                      </div>
-                      <ProgressBadge
-                        status={
-                          userProgress[exercise.slug]?.status || "not-started"
-                        }
-                        score={userProgress[exercise.slug]?.score}
-                      />
-                    </div>
-                    <CardDescription>{exercise.description}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex flex-wrap gap-2">
-                      <Badge
-                        className={getDifficultyColor(exercise.difficulty)}
-                      >
-                        {exercise.difficulty}
-                      </Badge>
-                      <Badge variant="outline">{exercise.topic?.name}</Badge>
-                      <Badge variant="outline">{exercise.language?.name}</Badge>
-                    </div>
-
-                    <div className="flex items-center justify-between text-sm text-muted-foreground">
-                      <div className="flex items-center gap-4">
-                        <div className="flex items-center gap-1">
-                          <Target className="h-4 w-4" />
-                          {exercise.points} pts
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Clock className="h-4 w-4" />
-                          {exercise.timeLimit} min
-                        </div>
-                      </div>
-                    </div>
-
-                    <Button asChild className="w-full">
-                      <Link href={`/practice/exercises/${exercise.slug}`}>
-                        {userProgress[exercise.slug]?.status === "completed"
-                          ? "Review"
-                          : userProgress[exercise.slug]?.status ===
-                            "in-progress"
-                          ? "Continue"
-                          : "Start"}
-                      </Link>
-                    </Button>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+            <ExercisesList
+              exercises={filteredExercises.map((exercise) => ({
+                id: exercise.id,
+                title: exercise.title,
+                slug: exercise.slug,
+                description: exercise.description,
+                difficulty: exercise.difficulty,
+                topic: exercise.topic?.name || "General",
+                language: exercise.language?.name || "JavaScript",
+                type: exercise.type,
+                points: exercise.points,
+                timeLimit: exercise.timeLimit,
+                status: userProgress[exercise.slug]?.status || "not-started",
+                completedAt: userProgress[exercise.slug]?.completedAt,
+                lastAttemptedAt: userProgress[exercise.slug]?.lastAttemptedAt,
+              }))}
+            />
           )}
         </TabsContent>
       </Tabs>

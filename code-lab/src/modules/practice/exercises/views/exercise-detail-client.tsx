@@ -32,6 +32,7 @@ import {
   Lightbulb,
   Eye,
   EyeOff,
+  Code,
 } from "lucide-react";
 import Link from "next/link";
 import SyntaxHighlighter from "react-syntax-highlighter";
@@ -298,11 +299,10 @@ export function ExerciseDetailClient({
           )}
 
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="instructions">Instructions</TabsTrigger>
               <TabsTrigger value="test-cases">Test Cases</TabsTrigger>
-              <TabsTrigger value="hints">Hints</TabsTrigger>
-              <TabsTrigger value="solution">Solution</TabsTrigger>
+              <TabsTrigger value="solution">Solution & Hints</TabsTrigger>
             </TabsList>
 
             <TabsContent value="instructions" className="space-y-4">
@@ -363,94 +363,108 @@ export function ExerciseDetailClient({
               </Card>
             </TabsContent>
 
-            <TabsContent value="hints" className="space-y-4">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <Lightbulb className="h-5 w-5" />
-                    Hints
-                  </CardTitle>
-                  <CardDescription>Get help if you're stuck</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-2">
-                    {(exerciseData.hints || []).map(
-                      (hint: string, index: number) => (
-                        <li
-                          key={index}
-                          className="flex items-start gap-2 text-sm"
-                        >
-                          <span className="text-muted-foreground">
-                            {index + 1}.
-                          </span>
-                          <span>{hint}</span>
-                        </li>
-                      )
-                    )}
-                  </ul>
-                </CardContent>
-              </Card>
-            </TabsContent>
             <TabsContent value="solution" className="space-y-4">
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Solution</CardTitle>
+                  <CardTitle className="text-lg">Solution & Hints</CardTitle>
                   <CardDescription>
                     You should try to solve the exercise yourself first before
                     viewing the solution.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="relative">
-                    {!showSolution ? (
-                      <div className="relative">
-                        <div className="blur-sm select-none pointer-events-none">
+                  {/* Hints Section */}
+                  {exerciseData.hints && exerciseData.hints.length > 0 && (
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <Lightbulb className="h-4 w-4 text-amber-500" />
+                        <h4 className="font-semibold text-sm">Hints</h4>
+                      </div>
+                      <ul className="space-y-2">
+                        {exerciseData.hints.map(
+                          (hint: string, index: number) => (
+                            <li
+                              key={index}
+                              className="flex items-start gap-2 text-sm"
+                            >
+                              <span className="text-muted-foreground">
+                                {index + 1}.
+                              </span>
+                              <span>{hint}</span>
+                            </li>
+                          )
+                        )}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Solution Section */}
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <Code className="h-4 w-4 text-blue-500" />
+                      <h4 className="font-semibold text-sm">Solution</h4>
+                    </div>
+                    <div className="relative">
+                      {!showSolution ? (
+                        <div className="relative">
+                          <div className="blur-sm select-none pointer-events-none">
+                            <SyntaxHighlighter
+                              language={
+                                exerciseData.language?.name?.toLowerCase() ===
+                                "typescript"
+                                  ? "typescript"
+                                  : "javascript"
+                              }
+                              style={atomOneDark}
+                              showLineNumbers={true}
+                            >
+                              {exerciseData.solution}
+                            </SyntaxHighlighter>
+                          </div>
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <Button
+                              variant="outline"
+                              size="lg"
+                              onClick={handleShowSolution}
+                              className="bg-background/80 backdrop-blur-sm hover:bg-background/90"
+                            >
+                              <Eye className="h-4 w-4 mr-2" />
+                              Click to reveal solution
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                              <EyeOff className="h-4 w-4" />
+                              Solution revealed
+                            </div>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setShowSolution(false)}
+                              className="bg-background/80 backdrop-blur-sm hover:bg-background/90 dark:bg-background/80 dark:hover:bg-background/90"
+                            >
+                              Hide Solution
+                            </Button>
+                          </div>
                           <SyntaxHighlighter
-                            language="javascript"
+                            language={
+                              exerciseData.language?.name?.toLowerCase() ===
+                              "typescript"
+                                ? "typescript"
+                                : "javascript"
+                            }
                             style={atomOneDark}
                             showLineNumbers={true}
+                            customStyle={{ fontSize: "0.8rem" }}
                           >
                             {exerciseData.solution}
                           </SyntaxHighlighter>
                         </div>
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <Button
-                            variant="outline"
-                            size="lg"
-                            onClick={handleShowSolution}
-                            className="bg-background/80 backdrop-blur-sm hover:bg-background/90"
-                          >
-                            <Eye className="h-4 w-4 mr-2" />
-                            Click to reveal solution
-                          </Button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <EyeOff className="h-4 w-4" />
-                            Solution revealed
-                          </div>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setShowSolution(false)}
-                            className="bg-background/80 backdrop-blur-sm hover:bg-background/90 dark:bg-background/80 dark:hover:bg-background/90"
-                          >
-                            Hide Solution
-                          </Button>
-                        </div>
-                        <SyntaxHighlighter
-                          language="javascript"
-                          style={atomOneDark}
-                          showLineNumbers={true}
-                          customStyle={{ fontSize: "0.8rem" }}
-                        >
-                          {exerciseData.solution}
-                        </SyntaxHighlighter>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -478,6 +492,11 @@ export function ExerciseDetailClient({
             onReset={() => setCode(exerciseData.starterCode || "")}
             isCorrect={false}
             isRunning={false}
+            language={
+              exerciseData.language?.name?.toLowerCase() === "typescript"
+                ? "typescript"
+                : "javascript"
+            }
           />
         </div>
       </div>

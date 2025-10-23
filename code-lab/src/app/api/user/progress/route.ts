@@ -81,8 +81,7 @@ export async function GET(request: NextRequest) {
       return acc;
     }, {} as Record<string, any>);
 
-    // Format recent submissions
-    const recentSubmissions = submissions.slice(0, 10).map((sub) => ({
+    const recentSubmissions = submissions.map((sub) => ({
       id: sub.id,
       score: sub.score,
       isCompleted: sub.isCompleted,

@@ -30,6 +30,7 @@ interface CodeEditorProps {
   onReset?: () => void;
   isCorrect?: boolean;
   isRunning?: boolean;
+  language?: "javascript" | "typescript";
 }
 
 // Enhanced error information interface
@@ -44,9 +45,78 @@ interface ErrorInfo {
 
 // Safe code execution with detailed error information
 const safeExecute = (
-  code: string
+  code: string,
+  language: "javascript" | "typescript" = "javascript"
 ): { result: any; error: ErrorInfo | null } => {
   try {
+    // For TypeScript, we need to transpile to JavaScript first
+    let codeToExecute = code;
+
+    if (language === "typescript") {
+      // Simple TypeScript to JavaScript transpilation for basic cases
+      // This is a basic implementation - in production, you'd use a proper TypeScript compiler
+      // Step-by-step TypeScript to JavaScript transpilation
+      codeToExecute = code;
+
+      // Remove union types - multiple approaches to catch all cases
+      // First, remove any type annotation that contains a pipe character
+      codeToExecute = codeToExecute.replace(/:\s*[^,){]*\|[^,){]*/g, "");
+
+      // Second, remove any remaining complex type annotations
+      codeToExecute = codeToExecute.replace(
+        /:\s*[^,){]+(\s*\|\s*[^,){]+)+/g,
+        ""
+      );
+
+      // Third, remove any type annotation that might have been missed
+      codeToExecute = codeToExecute.replace(
+        /:\s*[^,){]+(\s*\|\s*[^,){]+)*/g,
+        ""
+      );
+
+      // Remove interfaces completely (including multiline ones)
+      codeToExecute = codeToExecute.replace(
+        /interface\s+\w+\s*\{[^}]*(?:\{[^}]*\}[^}]*)*\}/g,
+        ""
+      );
+
+      // Remove implements and extends keywords more aggressively
+      codeToExecute = codeToExecute
+        .replace(/\s+implements\s+\w+(\s*,\s*\w+)*/g, "")
+        .replace(/\s+extends\s+\w+(\s*,\s*\w+)*/g, "")
+        .replace(/\s+implements\s+/g, "")
+        .replace(/\s+extends\s+/g, "");
+
+      // Remove simple type annotations
+      codeToExecute = codeToExecute
+        .replace(/:\s*string\s*/g, "")
+        .replace(/:\s*number\s*/g, "")
+        .replace(/:\s*boolean\s*/g, "")
+        .replace(/:\s*any\s*/g, "")
+        .replace(/:\s*void\s*/g, "")
+        .replace(/:\s*\[\]/g, "")
+        .replace(/:\s*Array<[^>]+>/g, "")
+        .replace(/:\s*\{[^}]*\}/g, "");
+
+      // Remove other TypeScript features
+      codeToExecute = codeToExecute
+        // Remove interfaces more aggressively (multiline support)
+        .replace(/interface\s+\w+\s*\{[^}]*(?:\{[^}]*\}[^}]*)*\}/g, "")
+        .replace(/type\s+\w+\s*=\s*[^;]+;/g, "")
+        .replace(/as\s+[^,\s\)]+/g, "")
+        .replace(/<[^>]*>/g, "")
+        .replace(/readonly\s+/g, "")
+        .replace(/\?\s*:/g, ":")
+        .replace(/(public|private|protected)\s+/g, "")
+        // Remove implements keyword and any following interface names
+        .replace(/\s+implements\s+\w+(\s*,\s*\w+)*/g, "")
+        // Remove extends keyword for interfaces
+        .replace(/\s+extends\s+\w+(\s*,\s*\w+)*/g, "")
+        // Remove any remaining interface references
+        .replace(/\s+implements\s+/g, "")
+        .replace(/\s+extends\s+/g, "");
+    }
+
     // Create a safe execution context
     const func = new Function(`
       // Available functions for learning
@@ -68,7 +138,7 @@ const safeExecute = (
       let result;
       
       // Execute the user code
-      ${code}
+      ${codeToExecute}
       
       return { output, result };
     `);
@@ -133,6 +203,7 @@ console.log('Hello, World!');`,
   onReset,
   isCorrect = false,
   isRunning = false,
+  language = "javascript",
 }: CodeEditorProps) {
   const [code, setCode] = useState(initialCode);
   const [output, setOutput] = useState("");
@@ -175,7 +246,7 @@ console.log('Hello, World!');`,
         const tc = testCases[i];
         // Inject evaluation of the test case input into result variable
         const codeToRun = `${code}\nresult = ${tc.input};`;
-        const { result, error: execError } = safeExecute(codeToRun);
+        const { result, error: execError } = safeExecute(codeToRun, language);
 
         if (execError) {
           setError(execError);
@@ -220,7 +291,7 @@ console.log('Hello, World!');`,
       }
     } else {
       // Single-run mode (no structured test cases)
-      const { result, error: execError } = safeExecute(code);
+      const { result, error: execError } = safeExecute(code, language);
       if (execError) {
         setError(execError);
       } else {
@@ -252,11 +323,14 @@ console.log('Hello, World!');`,
   };
 
   const handleDownload = () => {
-    const blob = new Blob([code], { type: "text/javascript" });
+    const fileExtension = language === "typescript" ? "ts" : "js";
+    const mimeType =
+      language === "typescript" ? "text/typescript" : "text/javascript";
+    const blob = new Blob([code], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "code.js";
+    a.download = `code.${fileExtension}`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -316,7 +390,7 @@ console.log('Hello, World!');`,
           },
         ];
 
-        monaco.editor.setModelMarkers(editor.getModel(), "javascript", markers);
+        monaco.editor.setModelMarkers(editor.getModel(), language, markers);
 
         // Scroll to error line
         editor.revealLineInCenter(error.line);
@@ -327,7 +401,7 @@ console.log('Hello, World!');`,
       if (monaco) {
         monaco.editor.setModelMarkers(
           editorRef.current.getModel(),
-          "javascript",
+          language,
           []
         );
       }
@@ -381,7 +455,7 @@ console.log('Hello, World!');`,
               <div className="border rounded-md overflow-hidden bg-slate-50 dark:bg-slate-900">
                 <Editor
                   height="400px"
-                  defaultLanguage="javascript"
+                  defaultLanguage={language}
                   value={code}
                   onChange={handleEditorChange}
                   onMount={handleEditorDidMount}
@@ -523,9 +597,20 @@ console.log('Hello, World!');`,
           {/* Tips */}
           <div className="mt-4 p-3 bg-slate-100 dark:bg-slate-800 rounded text-xs">
             <div className="font-mono text-slate-600 dark:text-slate-300">
-              <div>// Use console.log() to see output</div>
-              <div>// Try: map(), filter(), reduce()</div>
-              <div>// Check expected output for target</div>
+              {language === "typescript" ? (
+                <>
+                  <div>// Use console.log() to see output</div>
+                  <div>// Try: interfaces, types, generics</div>
+                  <div>// Type annotations: let name: string = "hello"</div>
+                  <div>// Check expected output for target</div>
+                </>
+              ) : (
+                <>
+                  <div>// Use console.log() to see output</div>
+                  <div>// Try: map(), filter(), reduce()</div>
+                  <div>// Check expected output for target</div>
+                </>
+              )}
             </div>
           </div>
         </CardContent>
