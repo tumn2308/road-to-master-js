@@ -7,12 +7,19 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const userId = searchParams.get("userId");
+    const exerciseId = searchParams.get("exerciseId");
 
     if (!userId) {
       return NextResponse.json(
         { message: "User ID is required" },
         { status: 400 }
       );
+    }
+
+    // Build where conditions
+    const whereConditions = [eq(submission.userId, userId)];
+    if (exerciseId) {
+      whereConditions.push(eq(submission.exerciseId, exerciseId));
     }
 
     // Get user's submissions with exercise details
@@ -22,7 +29,7 @@ export async function GET(request: NextRequest) {
         score: submission.score,
         isCompleted: submission.isCompleted,
         submittedAt: submission.submittedAt,
-        exerciseId: exercise.id,
+        exerciseId: submission.exerciseId,
         exerciseTitle: exercise.title,
         exerciseSlug: exercise.slug,
         exerciseDifficulty: exercise.difficulty,
@@ -35,8 +42,10 @@ export async function GET(request: NextRequest) {
       .leftJoin(exercise, eq(submission.exerciseId, exercise.id))
       .leftJoin(topic, eq(exercise.topicId, topic.id))
       .leftJoin(language, eq(exercise.languageId, language.id))
-      .where(eq(submission.userId, userId))
+      .where(and(...whereConditions))
       .orderBy(desc(submission.submittedAt));
+
+    console.log("Query results:", submissions.length, "submissions found");
 
     // Calculate statistics
     const totalSubmissions = submissions.length;
@@ -93,6 +102,19 @@ export async function GET(request: NextRequest) {
         },
       },
     }));
+
+    // If filtering by exerciseId, return submissions array for that exercise
+    if (exerciseId) {
+      return NextResponse.json({
+        recentSubmissions,
+        statistics: {
+          totalSubmissions,
+          completedExercises,
+          averageScore,
+          totalPoints,
+        },
+      });
+    }
 
     return NextResponse.json({
       statistics: {

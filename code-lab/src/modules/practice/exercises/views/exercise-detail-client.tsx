@@ -63,16 +63,27 @@ export function ExerciseDetailClient({
         const response = await fetch(
           `/api/user/progress?exerciseId=${exerciseData.id}&userId=${user.id}`
         );
+        console.log("response", response);
+
         if (response.ok) {
           const data = await response.json();
-          console.log("API response:", data);
           if (data.recentSubmissions && data.recentSubmissions.length > 0) {
-            console.log("Found submissions, hiding submit box");
-            setIsCompleted(true);
-            setShowSolution(true);
+            const latestSubmission = data.recentSubmissions[0];
+            // Only hide submit box if the submission is actually completed
+            if (latestSubmission.isCompleted) {
+              setIsCompleted(true);
+              setShowSolution(true);
+            } else {
+              console.log(
+                "Submission exists but not completed, showing submit box"
+              );
+              setIsCompleted(false);
+            }
           } else {
-            console.log("No submissions found, showing submit box");
+            setIsCompleted(false);
           }
+        } else {
+          console.log("API response not ok:", response.status);
         }
       } catch (error) {
         console.error("Error checking submission:", error);
